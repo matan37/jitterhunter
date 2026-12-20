@@ -74,19 +74,22 @@ Measuring works on Windows, macOS and Linux. Windows ping output is localized
 (EN `time=`, PL `czas=`, TR `süre=`), so the parser only relies on parts that are the same in
 every language. Event-log evidence is Windows-only for now.
 
-## Usage
+## Download and run
 
-Requires Java 21.
+1. Install **Java 21** or newer (e.g. [Eclipse Temurin](https://adoptium.net/)).
+2. Download `jitterhunter.jar` from the [latest release](https://github.com/matan37/jitterhunter/releases/latest).
+3. Open a terminal in the download folder:
 
 ```bash
-mvn package
-java -jar target/jitterhunter-0.1.0.jar simulate          # demo on fake data, no network
-java -jar target/jitterhunter-0.1.0.jar collect 60         # measure 60 min, then analyze
-java -jar target/jitterhunter-0.1.0.jar collect 60 192.168.1.1 run1.csv
-java -jar target/jitterhunter-0.1.0.jar analyze run1.csv   # re-analyze a saved recording
-java -jar target/jitterhunter-0.1.0.jar events 120         # what Windows logged in the last 2 h
-java -jar target/jitterhunter-0.1.0.jar chart run1.csv     # draw a recording as an SVG (run1.svg)
+java -jar jitterhunter.jar simulate          # demo on fake data, no network
+java -jar jitterhunter.jar collect 60         # measure 60 min, then analyze
+java -jar jitterhunter.jar collect 60 192.168.1.1 run1.csv
+java -jar jitterhunter.jar analyze run1.csv   # re-analyze a saved recording
+java -jar jitterhunter.jar events 120         # what Windows logged in the last 2 h
+java -jar jitterhunter.jar chart run1.csv     # draw a recording as an SVG (run1.svg)
 ```
+
+Build from source instead: `mvn package` (the jar ends up in `target/`).
 
 Tips:
 - Record **60 minutes**: a 10-minute timer needs at least 4 episodes to be confirmed.
@@ -104,7 +107,8 @@ Tips:
 | `io` | `CsvStore` |
 | `sim` | `Simulator`: fake recordings with a known problem, used by tests and the demo |
 
-31 unit tests; CI runs them on Windows, macOS and Linux on every push.
+31 unit tests; CI runs them on Windows, macOS and Linux on every push, and pushing a
+`v*` tag builds and publishes the jar to Releases.
 
 ## Roadmap
 
