@@ -50,6 +50,8 @@ public final class Report {
                     e.lostReplies() > 0 ? f(", %d lost", e.lostReplies()) : ""));
         }
 
+        long serious = spikes.events().stream().filter(SpikeEvent::isSerious).count();
+
         sb.append('\n');
         if (period.periodic()) {
             sb.append(f("VERDICT: PERIODIC - one episode every %.0f s (%.1f min), timing varies only %.1f%%.%n",
@@ -60,12 +62,18 @@ public final class Report {
             for (String hint : CauseHints.forPeriod(period.periodSeconds(), platform)) {
                 sb.append("  - ").append(hint).append('\n');
             }
+        } else if (serious == 0) {
+            sb.append(f("VERDICT: STABLE - %s in %.0f min, no lost replies, nothing above %.0f ms. Nothing to fix.%n",
+                    spikes.events().isEmpty() ? "no lag at all" : plural(spikes.events().size(), "minor blip"),
+                    minutes, SpikeEvent.SERIOUS_RTT_MS));
         } else if (spikes.events().size() < PeriodicityAnalyzer.MIN_EVENTS) {
-            sb.append(f("VERDICT: not enough episodes to judge (need %d). Record longer, e.g. 30-60 min.%n",
+            sb.append(f("VERDICT: %s, %d serious (lost replies or >= %.0f ms), but too few to check for a timer "
+                    + "(need %d).%nRecord again for 60+ min to see whether it repeats.%n",
+                    plural(spikes.events().size(), "lag episode"), serious, SpikeEvent.SERIOUS_RTT_MS,
                     PeriodicityAnalyzer.MIN_EVENTS));
         } else {
-            sb.append("VERDICT: NOT periodic. Lag looks random: interference, congestion or weak signal "
-                    + "rather than a scheduled task.\n");
+            sb.append(f("VERDICT: NOT periodic - %d serious episode(s) at random times. Looks like interference, "
+                    + "congestion or a router/driver hiccup rather than a scheduled task.%n", serious));
         }
 
         appendEvidence(sb, samples, spikes.events(), events, platform);
@@ -77,7 +85,9 @@ public final class Report {
                                        List<SpikeEvent> spikes, List<SystemEvent> events, Platform platform) {
         if (events == null || spikes.isEmpty()) return;
         if (events.isEmpty()) {
-            if (platform == Platform.WINDOWS) {
+            // Only worth saying for real problems: tiny blips never show up in OS logs anyway.
+            boolean anySerious = spikes.stream().anyMatch(SpikeEvent::isSerious);
+            if (platform == Platform.WINDOWS && anySerious) {
                 sb.append("\n=== Evidence from system logs ===\n");
                 sb.append("Windows logged NO Wi-Fi or connectivity events during this recording.\n");
                 sb.append("So the lag happened while Windows still considered the link up: the cause is below\n");
@@ -116,6 +126,10 @@ public final class Report {
             sb.append("Look it up: Event Viewer > Applications and Services Logs > Microsoft > Windows > "
                     + "WLAN-AutoConfig (or NCSI) > Operational, filter by this Event ID.\n");
         }
+    }
+
+    private static String plural(long n, String word) {
+        return n + " " + word + (n == 1 ? "" : "s");
     }
 
     private static String f(String format, Object... args) {
