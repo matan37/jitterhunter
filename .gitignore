@@ -1,5 +1,7 @@
 target/
 *.csv
+# charts made with `chart` next to a recording (the ones for the README live in docs/)
+jitter-*.svg
 .idea/
 *.iml
 .vscode/
