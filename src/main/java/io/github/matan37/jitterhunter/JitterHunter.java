@@ -1,6 +1,7 @@
 package io.github.matan37.jitterhunter;
 
 import io.github.matan37.jitterhunter.analysis.Report;
+import io.github.matan37.jitterhunter.chart.SvgChart;
 import io.github.matan37.jitterhunter.events.SystemEvent;
 import io.github.matan37.jitterhunter.io.CsvStore;
 import io.github.matan37.jitterhunter.ping.PingCollector;
@@ -28,6 +29,10 @@ public final class JitterHunter {
                 else analyze(CsvStore.read(Path.of(args[1])), platform);
             }
             case "events" -> listEvents(args.length > 1 ? Integer.parseInt(args[1]) : 60, platform);
+            case "chart" -> {
+                if (args.length < 2) usage();
+                else chart(Path.of(args[1]), args.length > 2 ? Path.of(args[2]) : null);
+            }
             case "simulate" -> {
                 int minutes = args.length > 1 ? Integer.parseInt(args[1]) : 60;
                 int period = args.length > 2 ? Integer.parseInt(args[2]) : 600;
@@ -63,6 +68,14 @@ public final class JitterHunter {
         if (count >= 10) analyze(CsvStore.read(file), platform);
     }
 
+    /** Draws a recording as an SVG image next to the CSV (or where asked). */
+    private static void chart(Path csv, Path out) throws Exception {
+        String name = csv.getFileName().toString().replaceFirst("\\.csv$", "") + ".svg";
+        Path target = out != null ? out : csv.resolveSibling(name);
+        java.nio.file.Files.writeString(target, new SvgChart().render(CsvStore.read(csv)));
+        System.out.println("Chart written to " + target.toAbsolutePath());
+    }
+
     /** Report on a recording, with evidence from the OS logs of the same time range. */
     private static void analyze(List<Sample> samples, Platform platform) {
         Instant from = Instant.ofEpochMilli(samples.getFirst().epochMillis());
@@ -90,6 +103,7 @@ public final class JitterHunter {
                   analyze  file.csv                        analyze an existing recording
                   simulate [minutes] [periodSeconds]       demo with fake data, no network needed
                   events   [minutes]                       list what the OS logged recently (default 60)
+                  chart    file.csv [out.svg]              draw a recording as an SVG image
                 """);
     }
 }
